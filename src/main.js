@@ -5,6 +5,13 @@ const { createClient } = require('@supabase/supabase-js');
 
 let supabase = null;
 let config = null;
+
+// Public Supabase client configuration for this ProjectMaster P6 deployment.
+// The publishable key is designed for client-side use; database access is protected by RLS.
+const DEFAULT_CLOUD_CONFIG = {
+  url: 'https://qfpxlspoatjglxsgnujv.supabase.co',
+  anonKey: 'sb_publishable_PIe71o7kOZdPQF8_OZCFtg_E-F9Xi8_'
+};
 const configPath = () => path.join(app.getPath('userData'), 'cloud-config.json');
 const sessionPath = () => path.join(app.getPath('userData'), 'cloud-session.json');
 const fileStorage = {
@@ -22,7 +29,7 @@ function connectCloud(c) {
   supabase=createClient(config.url,config.anonKey,{auth:{storage:fileStorage,autoRefreshToken:true,persistSession:true,detectSessionInUrl:false}});
   return {configured:true};
 }
-async function ensureCloud(){ if(!supabase){try{const c=JSON.parse(fs.readFileSync(configPath(),'utf8'));connectCloud(c);}catch{throw new Error('Cloud is not configured. Enter your Supabase URL and anon key first.');}} }
+async function ensureCloud(){ if(!supabase){let c;try{c=JSON.parse(fs.readFileSync(configPath(),'utf8'));}catch{c=DEFAULT_CLOUD_CONFIG;}connectCloud(c);} }
 async function user(){await ensureCloud();const {data,error}=await supabase.auth.getUser();if(error)throw error;if(!data.user)throw new Error('Please sign in to continue.');return data.user;}
 function result(data,error){if(error)throw error;return data;}
 async function rows(query){await user();const {data,error}=await query();return result(data,error);}
