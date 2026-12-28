@@ -1,25 +1,26 @@
 # ProjectMaster P6
 
-An original, offline-first Windows project planning desktop app inspired by professional CPM scheduling workflows. It is not Oracle Primavera software and does not use Oracle code or assets.
+Original **cloud-connected Windows desktop application** for project planning and scheduling. It is not Oracle Primavera software and uses no Oracle code or assets.
 
-## Features in this starter
-- Local SQLite project and activity storage
-- Projects, WBS, activities, durations, dates, relationships and milestones
-- Gantt timeline with task bars and critical-path highlighting (starter calculation)
-- Dashboard metrics and CSV export
-- Windows installer generated automatically by GitHub Actions
+## Architecture
+- Electron Windows desktop client, packaged as a 64-bit Windows installer.
+- Supabase email/password authentication and PostgreSQL cloud database.
+- Shared cloud project/activity records; no local SQLite project database.
+- Row Level Security (RLS) policies protect records. Project owners can add members to `project_members`.
+- Desktop client uses only the Supabase anon/publishable key. Never put a service-role key in the app.
 
-## Build locally
-Node.js 20+ is required.
-```bash
-npm install
-npm start
-```
-## Windows installer
-Push to `main` or run **Build Windows installer** from Actions. Download the artifact from the workflow run or publish a version tag such as `v1.0.0` to create a GitHub Release.
+## One-time cloud setup
+1. Create a Supabase project.
+2. Open Supabase **SQL Editor** and run all of `supabase/schema.sql`.
+3. Open **Project Settings → API** and copy the Project URL and anon/public key.
+4. Launch ProjectMaster P6 on Windows, enter those two public values, then create an account or sign in.
+5. Confirm the email if Supabase email confirmation is enabled.
 
-## Data
-The database is stored in the user's application data directory. The app works offline.
+## Share a project with a teammate
+The schema includes `project_members`. A project owner can add an existing authenticated user's UUID as a member from Supabase SQL Editor and assign `Editor` or `Viewer`. Only share with trusted accounts.
+
+## Build Windows installer
+`npm install`, `npm start`, `npm run dist`. GitHub Actions builds on pushes to `main`; tag a release (for example `v1.0.0`) to publish the installer.
 
 ## Status
-This is the first functional foundation. Scheduling logic and UI will be expanded iteratively; validate calculations against your project controls standards before production use.
+Cloud configuration, authentication, cloud project/activity CRUD, RLS schema and CSV export are implemented in this conversion. Advanced CPM scheduling, relationship types/lag, resources and leveling, baselines, import/export, reporting and in-app team invitations are still future work. A real Supabase project and Windows build must be tested before production use.
