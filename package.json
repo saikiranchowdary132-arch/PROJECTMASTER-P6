@@ -1,28 +1,19 @@
 {
   "name": "projectmaster-p6",
   "version": "1.0.0",
-  "description": "Offline-first professional project scheduling desktop application",
+  "description": "Cloud-connected Windows project planning and scheduling application",
   "main": "src/main.js",
   "author": "ProjectMaster P6",
   "license": "MIT",
-  "scripts": {
-    "start": "electron .",
-    "test": "node --test",
-    "dist": "electron-builder --win nsis"
-  },
-  "dependencies": {
-    "better-sqlite3": "^11.7.0"
-  },
-  "devDependencies": {
-    "electron": "^33.2.1",
-    "electron-builder": "^25.1.8"
-  },
+  "scripts": {"start":"electron .","test":"node --test","dist":"electron-builder --win nsis"},
+  "dependencies": {"@supabase/supabase-js":"^2.49.1"},
+  "devDependencies": {"electron":"^33.2.1","electron-builder":"^25.1.8"},
   "build": {
-    "appId": "com.projectmaster.p6",
-    "productName": "ProjectMaster P6",
-    "directories": { "output": "release" },
-    "files": ["src/**/*", "package.json"],
-    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "artifactName": "ProjectMaster-P6-Setup-${version}.${ext}" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true }
+    "appId":"com.projectmaster.p6",
+    "productName":"ProjectMaster P6",
+    "directories":{"output":"release"},
+    "files":["src/**/*","package.json","node_modules/**/*"],
+    "win":{"target":[{"target":"nsis","arch":["x64"]}],"artifactName":"ProjectMaster-P6-Setup-${version}.${ext}"},
+    "nsis":{"oneClick":false,"allowToChangeInstallationDirectory":true,"createDesktopShortcut":true}
   }
 }
