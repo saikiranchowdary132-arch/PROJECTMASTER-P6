@@ -25,7 +25,7 @@ function connectCloud(c) {
 async function ensureCloud(){ if(!supabase){try{const c=JSON.parse(fs.readFileSync(configPath(),'utf8'));connectCloud(c);}catch{throw new Error('Cloud is not configured. Enter your Supabase URL and anon key first.');}} }
 async function user(){await ensureCloud();const {data,error}=await supabase.auth.getUser();if(error)throw error;if(!data.user)throw new Error('Please sign in to continue.');return data.user;}
 function result(data,error){if(error)throw error;return data;}
-async function rows(table,query){await user();const {data,error}=await query;return result(data,error);}
+async function rows(query){await user();const {data,error}=await query();return result(data,error);}
 function windowCreate() {
   const win = new BrowserWindow({width:1500,height:920,minWidth:1120,minHeight:700,backgroundColor:'#f3f5f8',
     webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false}});
@@ -36,9 +36,9 @@ ipcMain.handle('cloud:configure',(_,c)=>connectCloud(c));
 ipcMain.handle('auth:signin',async(_,v)=>{await ensureCloud();const {data,error}=await supabase.auth.signInWithPassword({email:v.email,password:v.password});if(error)throw error;return {email:data.user.email};});
 ipcMain.handle('auth:signup',async(_,v)=>{await ensureCloud();const {data,error}=await supabase.auth.signUp({email:v.email,password:v.password});if(error)throw error;return {email:data.user?.email,needsConfirmation:!data.session};});
 ipcMain.handle('auth:signout',async()=>{await ensureCloud();const {error}=await supabase.auth.signOut();if(error)throw error;return true;});
-ipcMain.handle('data:projects',async()=>rows('projects',supabase.from('projects').select('*').order('created_at',{ascending:false})));
-ipcMain.handle('data:activities',async(_,id)=>rows('activities',supabase.from('activities').select('*').eq('project_id',id).order('wbs').order('activity_code')));
-ipcMain.handle('project:add',async(_,p)=>{const u=await user();const {data,error}=await supabase.from('projects').insert({...p,owner_id:u.id}).select().single();return result(data,error);});
+ipcMain.handle('data:projects',async()=>rows(()=>supabase.from('projects').select('*').order('created_at',{ascending:false})));
+ipcMain.handle('data:activities',async(_,id)=>rows(()=>supabase.from('activities').select('*').eq('project_id',id).order('wbs').order('activity_code')));
+ipcMain.handle('project:add',async(_,p)=>{const u=await user();const payload={...p,start_date:p.start_date||null,finish_date:p.finish_date||null,owner_id:u.id};const {data,error}=await supabase.from('projects').insert(payload).select().single();return result(data,error);});
 ipcMain.handle('activity:add',async(_,a)=>{await user();const {id,...payload}=a;const {data,error}=await supabase.from('activities').insert(payload).select().single();return result(data,error);});
 ipcMain.handle('activity:update',async(_,a)=>{await user();const {id,...payload}=a;const {data,error}=await supabase.from('activities').update(payload).eq('id',id).select().single();return result(data,error);});
 ipcMain.handle('activity:delete',async(_,id)=>{await user();const {error}=await supabase.from('activities').delete().eq('id',id);if(error)throw error;return true;});
