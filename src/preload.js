@@ -11,5 +11,6 @@ contextBridge.exposeInMainWorld('pm', {
   addActivity:a=>ipcRenderer.invoke('activity:add',a),
   updateActivity:a=>ipcRenderer.invoke('activity:update',a),
   deleteActivity:id=>ipcRenderer.invoke('activity:delete',id),
+  calculateSchedule:activities=>ipcRenderer.invoke('schedule:calculate',activities),
   exportCsv:rows=>ipcRenderer.invoke('export:csv',rows)
 });
