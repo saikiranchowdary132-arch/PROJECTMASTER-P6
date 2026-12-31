@@ -58,5 +58,41 @@ ipcMain.handle('activity:update',async(_,a)=>{await user();const {id,...payload}
 ipcMain.handle('activity:delete',async(_,id)=>{await user();const {error}=await supabase.from('activities').delete().eq('id',id);if(error)throw error;return true;});
 ipcMain.handle('schedule:calculate',async(_,activities)=>{await user();return calculateSchedule(activities);});
 ipcMain.handle('export:csv',async(_,rows)=>{await user();const header=['WBS','Activity ID','Activity Name','Start','Finish','Duration','% Complete','Predecessor','Type'];const esc=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const csv=[header,...rows.map(a=>[a.wbs,a.activity_code,a.name,a.start_date,a.finish_date,a.duration,a.percent_complete,a.predecessor,a.activity_type])].map(r=>r.map(esc).join(',')).join('\r\n');const {filePath}=await dialog.showSaveDialog({defaultPath:'ProjectMaster-Activities.csv',filters:[{name:'CSV',extensions:['csv']}]});if(filePath)fs.writeFileSync(filePath,'\ufeff'+csv,'utf8');return !!filePath;});
+
+const FEATURE_TABLES = new Set(['project_calendars','activity_relationships','resources','resource_assignments','project_baselines','activity_costs','project_audit_log']);
+ipcMain.handle('feature:rows',async(_,v)=>{
+  if(!FEATURE_TABLES.has(v?.table))throw new Error('Unsupported project data table.');
+  if(!v.id)throw new Error('Select a project first.');
+  return rows(()=>supabase.from(v.table).select('*').eq('project_id',v.id).order('created_at',{ascending:false}));
+});
+ipcMain.handle('feature:add',async(_,v)=>{
+  if(!FEATURE_TABLES.has(v?.table)||v.table==='project_audit_log'||v.table==='project_baselines')throw new Error('Use the dedicated action for this record type.');
+  const u=await user();
+  const payload={...v.value,project_id:v.value?.project_id||null};
+  if(!payload.project_id)throw new Error('Project ID is required.');
+  const {data,error}=await supabase.from(v.table).insert(payload).select().single();
+  return result(data,error);
+});
+ipcMain.handle('feature:update',async(_,v)=>{
+  if(!FEATURE_TABLES.has(v?.table)||v.table==='project_audit_log'||v.table==='project_baselines')throw new Error('This record cannot be edited here.');
+  await user();
+  const payload={...v.value};delete payload.id;delete payload.project_id;
+  const {data,error}=await supabase.from(v.table).update(payload).eq('id',v.id).select().single();
+  return result(data,error);
+});
+ipcMain.handle('feature:delete',async(_,v)=>{
+  if(!FEATURE_TABLES.has(v?.table)||v.table==='project_audit_log'||v.table==='project_baselines')throw new Error('This record cannot be deleted here.');
+  await user();
+  const {error}=await supabase.from(v.table).delete().eq('id',v.id);
+  if(error)throw error;return true;
+});
+ipcMain.handle('baseline:save',async(_,v)=>{
+  const u=await user();
+  if(!v.projectId||!String(v.name||'').trim())throw new Error('Baseline name is required.');
+  const {data:acts,error:actError}=await supabase.from('activities').select('*').eq('project_id',v.projectId);
+  if(actError)throw actError;
+  const {data,error}=await supabase.from('project_baselines').insert({project_id:v.projectId,name:String(v.name).trim(),snapshot:{activities:acts,created_at:new Date().toISOString()},created_by:u.id}).select().single();
+  return result(data,error);
+});
 app.whenReady().then(()=>{windowCreate();app.on('activate',()=>{if(!BrowserWindow.getAllWindows().length)windowCreate();});});
 app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit();});
