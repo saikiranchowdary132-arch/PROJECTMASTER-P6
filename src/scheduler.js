@@ -83,7 +83,7 @@ function calculateSchedule(input) {
     for(const s of successors.get(n._id)){
       const successor=s.node, lag=s.link.lag;
       let candidate;
-      if(s.link.type==='FS') candidate=shift(successor._lateStart,-lag-1);
+      if(s.link.type==='FS') candidate=shift(shift(successor._lateStart,-lag-1),-(n._duration? n._duration-1:0));
       else if(s.link.type==='SS') candidate=shift(successor._lateStart,-lag);
       else if(s.link.type==='FF') candidate=shift(shift(successor._lateFinish,-lag),-(n._duration? n._duration-1:0));
       else candidate=shift(successor._lateFinish,-lag);
