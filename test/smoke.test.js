@@ -13,6 +13,7 @@ test('ProjectMaster package metadata is valid', () => {
 test('WebSocket transport dependency is installed and declared', () => {
   const pkg = require('../package.json');
   assert.ok(pkg.dependencies.ws, 'ws must be a production dependency for the Electron runtime');
+  assert.equal(pkg.dependencies['@supabase/supabase-js'], '2.109.0', 'pin Supabase to the last Node 20-supported version');
   const WebSocket = require('ws');
   assert.equal(typeof WebSocket, 'function');
 });
