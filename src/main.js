@@ -3,6 +3,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { createClient } = require('@supabase/supabase-js');
 const WebSocket = require('ws');
+const { calculateSchedule } = require('./scheduler');
 // Electron 33 uses Node.js 20, which has no built-in WebSocket.
 // Provide ws globally as a compatibility fallback for Supabase internals.
 if (typeof globalThis.WebSocket === 'undefined') {
@@ -55,6 +56,7 @@ ipcMain.handle('project:add',async(_,p)=>{const u=await user();const payload={..
 ipcMain.handle('activity:add',async(_,a)=>{await user();const {id,...payload}=a;const {data,error}=await supabase.from('activities').insert(payload).select().single();return result(data,error);});
 ipcMain.handle('activity:update',async(_,a)=>{await user();const {id,...payload}=a;const {data,error}=await supabase.from('activities').update(payload).eq('id',id).select().single();return result(data,error);});
 ipcMain.handle('activity:delete',async(_,id)=>{await user();const {error}=await supabase.from('activities').delete().eq('id',id);if(error)throw error;return true;});
+ipcMain.handle('schedule:calculate',async(_,activities)=>{await user();return calculateSchedule(activities);});
 ipcMain.handle('export:csv',async(_,rows)=>{await user();const header=['WBS','Activity ID','Activity Name','Start','Finish','Duration','% Complete','Predecessor','Type'];const esc=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const csv=[header,...rows.map(a=>[a.wbs,a.activity_code,a.name,a.start_date,a.finish_date,a.duration,a.percent_complete,a.predecessor,a.activity_type])].map(r=>r.map(esc).join(',')).join('\r\n');const {filePath}=await dialog.showSaveDialog({defaultPath:'ProjectMaster-Activities.csv',filters:[{name:'CSV',extensions:['csv']}]});if(filePath)fs.writeFileSync(filePath,'\ufeff'+csv,'utf8');return !!filePath;});
 app.whenReady().then(()=>{windowCreate();app.on('activate',()=>{if(!BrowserWindow.getAllWindows().length)windowCreate();});});
 app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit();});
