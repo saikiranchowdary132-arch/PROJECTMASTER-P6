@@ -36,3 +36,37 @@ test('Supabase client initializes under the Electron Node.js 20 runtime', () => 
   assert.ok(client, 'Supabase client should initialize without native WebSocket errors');
   assert.equal(typeof client.from, 'function');
 });
+
+const { calculateSchedule } = require('../src/scheduler');
+
+test('CPM engine calculates a finish-to-start chain and critical path', () => {
+  const result = calculateSchedule([
+    { activity_code: 'A', duration: 3, start_date: '2027-01-04' },
+    { activity_code: 'B', duration: 2, predecessor: 'A' },
+    { activity_code: 'C', duration: 1, predecessor: 'B' }
+  ]);
+  assert.deepEqual(result.map(x => [x.id,x.start_date,x.finish_date]), [
+    ['A','2027-01-04','2027-01-06'],
+    ['B','2027-01-07','2027-01-08'],
+    ['C','2027-01-11','2027-01-11']
+  ]);
+  assert.ok(result.every(x => x.critical));
+});
+
+test('CPM engine supports relationship type and lag', () => {
+  const result = calculateSchedule([
+    { activity_code: 'A', duration: 2, start_date: '2027-01-04' },
+    { activity_code: 'B', duration: 1, predecessor: 'A:FS+2' }
+  ]);
+  assert.equal(result[1].start_date, '2027-01-08');
+});
+
+test('CPM engine rejects cycles and missing predecessors', () => {
+  assert.throws(() => calculateSchedule([
+    { activity_code: 'A', duration: 1, predecessor: 'B' },
+    { activity_code: 'B', duration: 1, predecessor: 'A' }
+  ]), /cycle/i);
+  assert.throws(() => calculateSchedule([
+    { activity_code: 'A', duration: 1, predecessor: 'MISSING' }
+  ]), /not found/i);
+});
