@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, dialog } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { createClient } = require('@supabase/supabase-js');
+const WebSocket = require('ws');
 
 let supabase = null;
 let config = null;
@@ -26,7 +27,7 @@ function connectCloud(c) {
   config={url:c.url.replace(/\/$/,''),anonKey:c.anonKey.trim()};
   fs.mkdirSync(path.dirname(configPath()),{recursive:true});
   fs.writeFileSync(configPath(),JSON.stringify(config),'utf8');
-  supabase=createClient(config.url,config.anonKey,{auth:{storage:fileStorage,autoRefreshToken:true,persistSession:true,detectSessionInUrl:false}});
+  supabase=createClient(config.url,config.anonKey,{auth:{storage:fileStorage,autoRefreshToken:true,persistSession:true,detectSessionInUrl:false},realtime:{transport:WebSocket}});
   return {configured:true};
 }
 async function ensureCloud(){ if(!supabase){let c;try{c=JSON.parse(fs.readFileSync(configPath(),'utf8'));}catch{c=DEFAULT_CLOUD_CONFIG;}connectCloud(c);} }
