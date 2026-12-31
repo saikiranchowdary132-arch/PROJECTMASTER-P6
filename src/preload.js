@@ -12,5 +12,10 @@ contextBridge.exposeInMainWorld('pm', {
   updateActivity:a=>ipcRenderer.invoke('activity:update',a),
   deleteActivity:id=>ipcRenderer.invoke('activity:delete',id),
   calculateSchedule:activities=>ipcRenderer.invoke('schedule:calculate',activities),
+  featureRows:(table,id)=>ipcRenderer.invoke('feature:rows',{table,id}),
+  featureAdd:(table,value)=>ipcRenderer.invoke('feature:add',{table,value}),
+  featureUpdate:(table,id,value)=>ipcRenderer.invoke('feature:update',{table,id,value}),
+  featureDelete:(table,id)=>ipcRenderer.invoke('feature:delete',{table,id}),
+  saveBaseline:(projectId,name)=>ipcRenderer.invoke('baseline:save',{projectId,name}),
   exportCsv:rows=>ipcRenderer.invoke('export:csv',rows)
 });
