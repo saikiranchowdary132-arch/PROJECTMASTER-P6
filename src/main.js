@@ -4,6 +4,8 @@ const fs = require('node:fs');
 const { createClient } = require('@supabase/supabase-js');
 const WebSocket = require('ws');
 const { calculateSchedule } = require('./scheduler');
+const { calculateEarnedValue, levelResources } = require('./analytics');
+const { importXer, exportXer } = require('./xer');
 // Electron 33 uses Node.js 20, which has no built-in WebSocket.
 // Provide ws globally as a compatibility fallback for Supabase internals.
 if (typeof globalThis.WebSocket === 'undefined') {
@@ -57,6 +59,10 @@ ipcMain.handle('activity:add',async(_,a)=>{await user();const {id,...payload}=a;
 ipcMain.handle('activity:update',async(_,a)=>{await user();const {id,...payload}=a;const {data,error}=await supabase.from('activities').update(payload).eq('id',id).select().single();return result(data,error);});
 ipcMain.handle('activity:delete',async(_,id)=>{await user();const {error}=await supabase.from('activities').delete().eq('id',id);if(error)throw error;return true;});
 ipcMain.handle('schedule:calculate',async(_,activities)=>{await user();return calculateSchedule(activities);});
+ipcMain.handle('analytics:earned-value',async(_,payload)=>{await user();return calculateEarnedValue(payload);});
+ipcMain.handle('resources:level',async(_,payload)=>{await user();return levelResources(payload);});
+ipcMain.handle('xer:import',async()=>{await user();const picked=await dialog.showOpenDialog({properties:['openFile'],filters:[{name:'Primavera XER',extensions:['xer']}]});if(picked.canceled||!picked.filePaths[0])return null;const source=fs.readFileSync(picked.filePaths[0],'utf8');return importXer(source);});
+ipcMain.handle('xer:export',async(_,payload)=>{await user();const content=exportXer(payload);const picked=await dialog.showSaveDialog({defaultPath:'ProjectMaster-Project.xer',filters:[{name:'Primavera XER',extensions:['xer']}]});if(picked.canceled||!picked.filePath)return false;fs.writeFileSync(picked.filePath,content,'utf8');return true;});
 ipcMain.handle('export:csv',async(_,rows)=>{await user();const header=['WBS','Activity ID','Activity Name','Start','Finish','Duration','% Complete','Predecessor','Type'];const esc=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const csv=[header,...rows.map(a=>[a.wbs,a.activity_code,a.name,a.start_date,a.finish_date,a.duration,a.percent_complete,a.predecessor,a.activity_type])].map(r=>r.map(esc).join(',')).join('\r\n');const {filePath}=await dialog.showSaveDialog({defaultPath:'ProjectMaster-Activities.csv',filters:[{name:'CSV',extensions:['csv']}]});if(filePath)fs.writeFileSync(filePath,'\ufeff'+csv,'utf8');return !!filePath;});
 
 const FEATURE_TABLES = new Set(['project_calendars','activity_relationships','resources','resource_assignments','project_baselines','activity_costs','project_audit_log']);
