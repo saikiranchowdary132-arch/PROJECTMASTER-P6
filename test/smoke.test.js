@@ -24,3 +24,15 @@ test('Supabase Realtime uses the ws transport in Electron', () => {
   assert.match(main, /realtime\s*:\s*\{\s*transport\s*:\s*WebSocket\s*\}/);
   assert.match(main, /globalThis\.WebSocket = WebSocket/);
 });
+
+test('Supabase client initializes under the Electron Node.js 20 runtime', () => {
+  const { createClient } = require('@supabase/supabase-js');
+  const WebSocket = require('ws');
+  const client = createClient(
+    'https://example.supabase.co',
+    'sb_publishable_test_key',
+    { realtime: { transport: WebSocket } }
+  );
+  assert.ok(client, 'Supabase client should initialize without native WebSocket errors');
+  assert.equal(typeof client.from, 'function');
+});
