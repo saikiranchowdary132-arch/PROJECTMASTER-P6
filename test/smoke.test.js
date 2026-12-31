@@ -22,5 +22,5 @@ test('Supabase Realtime uses the ws transport in Electron', () => {
   const main = fs.readFileSync(require.resolve('../src/main.js'), 'utf8');
   assert.match(main, /const WebSocket = require\(['"]ws['"]\)/);
   assert.match(main, /realtime\s*:\s*\{\s*transport\s*:\s*WebSocket\s*\}/);
-  assert.match(main, /globalThis\\.WebSocket = WebSocket/);
+  assert.match(main, /globalThis\.WebSocket = WebSocket/);
 });
