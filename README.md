@@ -1,37 +1,43 @@
 # ProjectMaster P6
 
-An original cloud-connected Windows desktop project planning and scheduling application. It is not Oracle Primavera software and uses no Oracle code or assets.
+ProjectMaster P6 is an original Windows project-controls application built with Electron and Supabase. It is not Oracle Primavera software and does not contain Oracle code or assets.
 
-## Architecture
-- Electron Windows desktop client packaged as a 64-bit NSIS installer.
-- Supabase email/password authentication and PostgreSQL cloud database.
-- Supabase Realtime uses the `ws` WebSocket transport for Electron's Node.js runtime.
-- Cloud records are protected by Supabase Row Level Security (RLS).
-- Only a Supabase anon/publishable key belongs in the desktop client. Never use a service-role key.
+## 2.0.0 build scope
 
-## Cloud setup
-1. Create a Supabase project.
-2. Run `supabase/schema.sql` in Supabase SQL Editor.
-3. Run `supabase/advanced-schema.sql` after the base schema. This adds calendars, activity relationships, resources, assignments, baselines, costs and audit-log storage.
-4. Open Project Settings → API and copy the Project URL and anon/public key.
-5. Start ProjectMaster P6 on Windows, enter those public values, then create an account or sign in.
-6. Confirm the account email if email confirmation is enabled.
+- Windows x64 desktop installer (NSIS).
+- Supabase email/password authentication and centrally stored project data.
+- Enterprise project portfolio, project selection and activity register.
+- WBS/activity fields, activity progress, predecessor logic and Gantt display.
+- CPM calculation module with FS, SS, FF and SF relationships, lag, working-day calculations, total float and critical-path indicators.
+- Resource dictionary for labour, equipment and materials.
+- Resource assignment records linked to activities and resource dictionary entries.
+- Project calendars with working-week, holidays and daily hours.
+- Activity cost records with budgeted, actual and remaining amounts.
+- Named schedule baseline capture with activity snapshot.
+- CSV activity export.
+- Supabase row-level security policies for project-scoped data.
 
-## Current implementation
-- Cloud sign-in and account creation.
-- Cloud project and activity create/read/update/delete.
-- A CPM calculation module with dependency validation, finish-to-start scheduling, relationship syntax (FS/SS/FF/SF), lag, working-day date calculations, float and critical-path output.
-- Gantt rendering uses calculated schedule dates and highlights calculated critical activities.
-- CSV export for activity registers.
-- Advanced database tables for resource dictionaries/assignments, calendars, baselines, cost records and audit history.
+## Cloud database setup
 
-## Important limitations
-The advanced database tables are a storage foundation, not completed screens or workflows. Resource assignment/leveling, calendar editing, baseline capture/compare/restore, cost management, team invitation UI, full import/export, PDF/Excel reports, and comprehensive scheduling controls are not yet integrated into the desktop interface. The CPM engine is an initial implementation and must be validated against a broader set of schedule cases before professional/production use. This application is not yet feature-equivalent to Oracle Primavera P6.
+Run these SQL files in order in the Supabase SQL Editor:
 
-## Build and test
+1. `supabase/schema.sql`
+2. `supabase/advanced-schema.sql`
+3. `supabase/full-build-2.0.0.sql`
+
+The Windows app is configured to use the ProjectMaster cloud project. If the sign-in screen requests configuration, enter the Project URL and anon/publishable key from Supabase Project Settings → API. Never use or share a service-role key. RLS must remain enabled.
+
+## Windows build
+
 - `npm install`
 - `npm test`
 - `npm start`
 - `npm run dist`
 
-GitHub Actions runs tests and builds the Windows installer on pushes to `main`. Check the Actions page for the latest test and packaging result.
+GitHub Actions runs tests and produces the Windows x64 NSIS installer. The installer is published on the GitHub Releases page when the workflow completes successfully.
+
+## Scope and validation notes
+
+This build provides a broader integrated project-controls foundation, but it is not feature-equivalent to Oracle Primavera P6 Professional. Advanced enterprise EPS/WBS administration, resource leveling algorithms, multi-calendar CPM integration, full baseline variance analytics, earned-value management, role/invitation administration, XER import/export, Excel/PDF report packs, and production-grade schedule validation remain future engineering work. The CPM engine is an initial implementation and should be independently validated on real project schedules before professional or safety-critical use.
+
+Cloud features require the SQL migrations above to be applied to the Supabase project. A successful Windows packaging job proves the installer was built; it does not by itself prove live Supabase account, RLS or data workflows.
