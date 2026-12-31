@@ -3,6 +3,11 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { createClient } = require('@supabase/supabase-js');
 const WebSocket = require('ws');
+// Electron 33 uses Node.js 20, which has no built-in WebSocket.
+// Provide ws globally as a compatibility fallback for Supabase internals.
+if (typeof globalThis.WebSocket === 'undefined') {
+  globalThis.WebSocket = WebSocket;
+}
 
 let supabase = null;
 let config = null;
