@@ -114,3 +114,33 @@ test('CPM engine rejects invalid dates and negative durations', () => {
     { activity_code: 'A', duration: -1, start_date: '2027-01-04' }
   ]), /non-negative number/i);
 });
+
+const { calculateEarnedValue, levelResources } = require('../src/analytics');
+const { parseXer, exportXer, importXer } = require('../src/xer');
+
+test('earned value engine calculates PV, EV, AC and performance indices', () => {
+  const r=calculateEarnedValue({dataDate:'2027-01-06',budgetAtCompletion:1000,activities:[
+    {budgeted_cost:600,actual_cost:350,percent_complete:50,baseline_start:'2027-01-04',baseline_finish:'2027-01-08'},
+    {budgeted_cost:400,actual_cost:100,percent_complete:25,baseline_start:'2027-01-04',baseline_finish:'2027-01-08'}
+  ]});
+  assert.equal(r.EV,400);assert.equal(r.AC,450);assert.equal(r.CV,-50);
+  assert.ok(r.PV>0&&r.PV<1000);assert.equal(r.CPI,400/450);
+});
+test('resource leveling delays conflicting work to respect resource capacity',()=>{
+ const r=levelResources({activities:[
+  {id:'A',activity_code:'A',start_date:'2027-01-04',duration:2},
+  {id:'B',activity_code:'B',start_date:'2027-01-04',duration:2}
+ ],resources:[{id:'R',max_units_per_day:1}],assignments:[
+  {activity_id:'A',resource_id:'R',budgeted_units:1},
+  {activity_id:'B',resource_id:'R',budgeted_units:1}
+ ]});
+ assert.equal(r.length,2);assert.equal(r[0].leveled_start,'2027-01-04');assert.equal(r[1].leveled_start,'2027-01-06');
+});
+test('XER core parser and exporter round-trip project and task records',()=>{
+ const source=exportXer({project:{id:'P1',code:'TEST',name:'Test Project',start_date:'2027-01-04',finish_date:'2027-01-08'},activities:[
+  {id:'A1',activity_code:'A100',name:'Foundation',start_date:'2027-01-04',finish_date:'2027-01-05',duration:2,percent_complete:50}
+ ]});
+ const tables=parseXer(source),mapped=importXer(source);
+ assert.equal(tables.PROJECT.length,1);assert.equal(tables.TASK.length,1);
+ assert.equal(mapped.projects[0].name,'Test Project');assert.equal(mapped.activities[0].activity_code,'A100');
+});
