@@ -1,27 +1,37 @@
 # ProjectMaster P6
 
-Original **cloud-connected Windows desktop application** for project planning and scheduling. It is not Oracle Primavera software and uses no Oracle code or assets.
+An original cloud-connected Windows desktop project planning and scheduling application. It is not Oracle Primavera software and uses no Oracle code or assets.
 
 ## Architecture
-- Electron Windows desktop client, packaged as a 64-bit Windows installer.
+- Electron Windows desktop client packaged as a 64-bit NSIS installer.
 - Supabase email/password authentication and PostgreSQL cloud database.
-- Supabase Realtime is configured with the `ws` WebSocket transport for Electron's Node.js 20 runtime.
-- Shared cloud project/activity records; no local SQLite project database.
-- Row Level Security (RLS) policies protect records. Project owners can add members to `project_members`.
-- Desktop client uses only the Supabase anon/publishable key. Never put a service-role key in the app.
+- Supabase Realtime uses the `ws` WebSocket transport for Electron's Node.js runtime.
+- Cloud records are protected by Supabase Row Level Security (RLS).
+- Only a Supabase anon/publishable key belongs in the desktop client. Never use a service-role key.
 
-## One-time cloud setup
+## Cloud setup
 1. Create a Supabase project.
-2. Open Supabase **SQL Editor** and run all of `supabase/schema.sql`.
-3. Open **Project Settings → API** and copy the Project URL and anon/public key.
-4. Launch ProjectMaster P6 on Windows, enter those two public values, then create an account or sign in.
-5. Confirm the email if Supabase email confirmation is enabled.
+2. Run `supabase/schema.sql` in Supabase SQL Editor.
+3. Run `supabase/advanced-schema.sql` after the base schema. This adds calendars, activity relationships, resources, assignments, baselines, costs and audit-log storage.
+4. Open Project Settings → API and copy the Project URL and anon/public key.
+5. Start ProjectMaster P6 on Windows, enter those public values, then create an account or sign in.
+6. Confirm the account email if email confirmation is enabled.
 
-## Share a project with a teammate
-The schema includes `project_members`. A project owner can add an existing authenticated user's UUID as a member from Supabase SQL Editor and assign `Editor` or `Viewer`. Only share with trusted accounts.
+## Current implementation
+- Cloud sign-in and account creation.
+- Cloud project and activity create/read/update/delete.
+- A CPM calculation module with dependency validation, finish-to-start scheduling, relationship syntax (FS/SS/FF/SF), lag, working-day date calculations, float and critical-path output.
+- Gantt rendering uses calculated schedule dates and highlights calculated critical activities.
+- CSV export for activity registers.
+- Advanced database tables for resource dictionaries/assignments, calendars, baselines, cost records and audit history.
 
-## Build Windows installer (v1.0.1)
-`npm install`, `npm start`, `npm run dist`. GitHub Actions builds on pushes to `main`; tag a release (for example `v1.0.0`) to publish the installer.
+## Important limitations
+The advanced database tables are a storage foundation, not completed screens or workflows. Resource assignment/leveling, calendar editing, baseline capture/compare/restore, cost management, team invitation UI, full import/export, PDF/Excel reports, and comprehensive scheduling controls are not yet integrated into the desktop interface. The CPM engine is an initial implementation and must be validated against a broader set of schedule cases before professional/production use. This application is not yet feature-equivalent to Oracle Primavera P6.
 
-## Status
-Cloud configuration, authentication, cloud project/activity CRUD, RLS schema and CSV export are implemented in this conversion. Advanced CPM scheduling, relationship types/lag, resources and leveling, baselines, import/export, reporting and in-app team invitations are still future work. A real Supabase project and Windows build must be tested before production use.
+## Build and test
+- `npm install`
+- `npm test`
+- `npm start`
+- `npm run dist`
+
+GitHub Actions runs tests and builds the Windows installer on pushes to `main`. Check the Actions page for the latest test and packaging result.
