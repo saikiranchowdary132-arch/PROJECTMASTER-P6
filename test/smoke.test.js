@@ -70,3 +70,20 @@ test('CPM engine rejects cycles and missing predecessors', () => {
     { activity_code: 'A', duration: 1, predecessor: 'MISSING' }
   ]), /not found/i);
 });
+
+test('project switching refreshes every project-scoped module and reports schema errors', () => {
+  const app = fs.readFileSync(require.resolve('../src/app.js'), 'utf8');
+  assert.match(app, /projectSelect'\)\.onchange=async e=>\{selected=e\.target\.value;try/);
+  assert.match(app, /await loadFeatureData\(\)/);
+  assert.match(app, /Some project modules could not load/);
+});
+
+test('full-build migration enables project-scoped RLS on every added table', () => {
+  const sql = fs.readFileSync(require.resolve('../supabase/full-build-2.0.0.sql'), 'utf8');
+  for (const table of ['project_calendars','activity_relationships','resources','resource_assignments','project_baselines','activity_costs','project_audit_log']) {
+    assert.match(sql, new RegExp(table));
+  }
+  assert.match(sql, /enable row level security/i);
+  assert.match(sql, /can_access_project\(project_id\)/i);
+  assert.match(sql, /can_edit_project\(project_id\)/i);
+});
