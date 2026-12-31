@@ -87,3 +87,30 @@ test('full-build migration enables project-scoped RLS on every added table', () 
   assert.match(sql, /can_access_project\(project_id\)/i);
   assert.match(sql, /can_edit_project\(project_id\)/i);
 });
+
+test('CPM float uses working days and preserves non-critical float', () => {
+  const result = calculateSchedule([
+    { activity_code: 'A', duration: 3, start_date: '2027-01-04' },
+    { activity_code: 'B', duration: 1, predecessor: 'A' },
+    { activity_code: 'C', duration: 1, start_date: '2027-01-05' }
+  ]);
+  const parallel = result.find(x => x.id === 'C');
+  assert.equal(parallel.total_float, 2);
+  assert.equal(parallel.critical, false);
+});
+
+test('CPM engine rejects schedules with no planned start date', () => {
+  assert.throws(() => calculateSchedule([
+    { activity_code: 'A', duration: 1 },
+    { activity_code: 'B', duration: 1, predecessor: 'A' }
+  ]), /planned start date/i);
+});
+
+test('CPM engine rejects invalid dates and negative durations', () => {
+  assert.throws(() => calculateSchedule([
+    { activity_code: 'A', duration: 1, start_date: 'not-a-date' }
+  ]), /invalid start date/i);
+  assert.throws(() => calculateSchedule([
+    { activity_code: 'A', duration: -1, start_date: '2027-01-04' }
+  ]), /non-negative number/i);
+});
